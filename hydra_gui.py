@@ -263,30 +263,51 @@ class HydraGUI:
         tk.Label(header, text="Realizzata con \u2665 da Ethical Hacker Italiani", font=(FONT_FAMILY, 9), bg=HEADER_BG, fg=FG_LIGHT).pack(side=tk.RIGHT, padx=16, pady=12)
         tk.Label(main, text="", bg=BG_DARK).pack(fill=tk.X)  # spacer
 
+        # ---------- BARRA CONTROLLI IN ALTO (sempre visibile) ----------
+        toolbar = tk.Frame(main, bg=HEADER_BG, height=52)
+        toolbar.pack(fill=tk.X, pady=(0, 12))
+        toolbar.pack_propagate(False)
+        self.btn_start = tk.Button(toolbar, text="  AVVIA ATTACCO  ", command=self._start_attack,
+                                   bg=GREEN_START, fg="white", activebackground="#238636", activeforeground="white",
+                                   font=(FONT_FAMILY, FONT_SIZE, "bold"), relief=tk.FLAT, cursor="hand2", padx=14, pady=6)
+        self.btn_start.pack(side=tk.LEFT, padx=(16, 8))
+        self.btn_stop = tk.Button(toolbar, text="  STOP  ", command=self._stop_attack, state=tk.DISABLED,
+                                  bg=RED_STOP, fg="white", activebackground="#b62324", activeforeground="white",
+                                  font=(FONT_FAMILY, FONT_SIZE, "bold"), relief=tk.FLAT, cursor="hand2", padx=14, pady=6)
+        self.btn_stop.pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(toolbar, text="Salva log", command=self._save_log).pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Button(toolbar, text="Pulisci output", command=self._clear_output).pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Button(toolbar, text="Copia comando", command=self._copy_command).pack(side=tk.LEFT, padx=(0, 12))
+        self.progress = ttk.Progressbar(toolbar, mode="indeterminate", length=180)
+        self.progress.pack(side=tk.LEFT, padx=(0, 10))
+        self.status_var = tk.StringVar(value="Ready")
+        ttk.Label(toolbar, textvariable=self.status_var).pack(side=tk.LEFT)
+        tk.Label(main, text="", bg=BG_DARK).pack(fill=tk.X)
+
         # ---------- SEZIONE 1: TARGET ----------
-        f_target = ttk.LabelFrame(main, text="  Target  ", padding=10)
-        f_target.pack(fill=tk.X, pady=(0, 8))
+        f_target = ttk.LabelFrame(main, text="  Target  ", padding=12)
+        f_target.pack(fill=tk.X, pady=(0, 10))
         row0 = ttk.Frame(f_target)
-        row0.pack(fill=tk.X)
-        ttk.Label(row0, text="Host/IP:").pack(side=tk.LEFT, padx=(0, 5))
+        row0.pack(fill=tk.X, pady=(0, 4))
+        ttk.Label(row0, text="Host/IP:").pack(side=tk.LEFT, padx=(0, 8))
         self.host_var = tk.StringVar(value="192.168.1.100")
         self.host_entry = _styled_entry(row0, textvariable=self.host_var, width=25)
         self.host_entry.pack(side=tk.LEFT, padx=(0, 15))
         ttk.Label(row0, text="Porta:").pack(side=tk.LEFT, padx=(0, 5))
         self.port_var = tk.StringVar(value="22")
         self.port_entry = _styled_entry(row0, textvariable=self.port_var, width=8)
-        self.port_entry.pack(side=tk.LEFT, padx=(0, 10))
+        self.port_entry.pack(side=tk.LEFT, padx=(0, 12))
         self.cidr_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(row0, text="Usa CIDR notation (es. 192.168.1.0/24)", variable=self.cidr_var).pack(side=tk.LEFT, padx=(15, 0))
+        ttk.Checkbutton(row0, text="Usa CIDR notation (es. 192.168.1.0/24)", variable=self.cidr_var).pack(side=tk.LEFT, padx=(18, 0))
 
         # ---------- SEZIONE 2: PROTOCOLLO ----------
-        f_proto = ttk.LabelFrame(main, text="  Protocollo  ", padding=10)
-        f_proto.pack(fill=tk.X, pady=(0, 8))
+        f_proto = ttk.LabelFrame(main, text="  Protocollo  ", padding=12)
+        f_proto.pack(fill=tk.X, pady=(0, 10))
         row1 = ttk.Frame(f_proto)
-        row1.pack(fill=tk.X)
-        ttk.Label(row1, text="Protocollo:").pack(side=tk.LEFT, padx=(0, 5))
+        row1.pack(fill=tk.X, pady=(0, 4))
+        ttk.Label(row1, text="Protocollo:").pack(side=tk.LEFT, padx=(0, 8))
         self.protocol_var = tk.StringVar(value="ssh")
-        self._protocol_menu = tk.OptionMenu(row1, self.protocol_var, *PROTOCOLS, command=lambda _: self._on_protocol_change())
+        self._protocol_menu = tk.OptionMenu(row1, self.protocol_var, *PROTOCOLS, command=lambda v: self._on_protocol_change(v))
         self._protocol_menu.config(bg=ENTRY_BG, fg=FG_BRIGHT, activebackground="#484f58", activeforeground=FG_BRIGHT,
                                   font=(FONT_FAMILY, FONT_SIZE), relief=tk.RAISED, bd=1, highlightthickness=0,
                                   indicatoron=tk.TRUE)
@@ -304,40 +325,40 @@ class HydraGUI:
         self._hide_http_params()
 
         # ---------- SEZIONE 3: CREDENZIALI ----------
-        f_creds = ttk.LabelFrame(main, text="  Credenziali  ", padding=10)
-        f_creds.pack(fill=tk.X, pady=(0, 8))
+        f_creds = ttk.LabelFrame(main, text="  Credenziali  ", padding=12)
+        f_creds.pack(fill=tk.X, pady=(0, 10))
         # Username
         row_u = ttk.Frame(f_creds)
-        row_u.pack(fill=tk.X)
+        row_u.pack(fill=tk.X, pady=(0, 6))
         self.user_mode_var = tk.StringVar(value="single")
-        ttk.Radiobutton(row_u, text="Username singolo", variable=self.user_mode_var, value="single", command=self._toggle_user_mode).pack(side=tk.LEFT, padx=(0, 15))
-        ttk.Radiobutton(row_u, text="Lista username", variable=self.user_mode_var, value="list", command=self._toggle_user_mode).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Radiobutton(row_u, text="Username singolo", variable=self.user_mode_var, value="single", command=self._toggle_user_mode).pack(side=tk.LEFT, padx=(0, 18))
+        ttk.Radiobutton(row_u, text="Lista username", variable=self.user_mode_var, value="list", command=self._toggle_user_mode).pack(side=tk.LEFT, padx=(0, 12))
         self.user_entry = _styled_entry(row_u, width=15)
-        self.user_entry.pack(side=tk.LEFT, padx=(0, 5))
+        self.user_entry.pack(side=tk.LEFT, padx=(0, 8))
         self.user_entry.insert(0, "admin")
         self.user_file_var = tk.StringVar(value="")
         self.user_file_label = ttk.Label(row_u, text="(nessun file)")
-        self.user_file_label.pack(side=tk.LEFT, padx=(0, 5))
-        ttk.Button(row_u, text="Seleziona file", command=self._choose_user_file).pack(side=tk.LEFT, padx=(5, 0))
+        self.user_file_label.pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(row_u, text="Seleziona file", command=self._choose_user_file).pack(side=tk.LEFT, padx=(8, 0))
         # Password
         row_p = ttk.Frame(f_creds)
-        row_p.pack(fill=tk.X, pady=(6, 0))
+        row_p.pack(fill=tk.X, pady=(8, 0))
         self.pass_mode_var = tk.StringVar(value="single")
-        ttk.Radiobutton(row_p, text="Password singola", variable=self.pass_mode_var, value="single", command=self._toggle_pass_mode).pack(side=tk.LEFT, padx=(0, 15))
-        ttk.Radiobutton(row_p, text="Wordlist", variable=self.pass_mode_var, value="list", command=self._toggle_pass_mode).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Radiobutton(row_p, text="Password singola", variable=self.pass_mode_var, value="single", command=self._toggle_pass_mode).pack(side=tk.LEFT, padx=(0, 18))
+        ttk.Radiobutton(row_p, text="Wordlist", variable=self.pass_mode_var, value="list", command=self._toggle_pass_mode).pack(side=tk.LEFT, padx=(0, 12))
         self.pass_entry = _styled_entry(row_p, width=15, show="*")
-        self.pass_entry.pack(side=tk.LEFT, padx=(0, 5))
+        self.pass_entry.pack(side=tk.LEFT, padx=(0, 8))
         self.pass_file_var = tk.StringVar(value="")
         self.pass_file_label = ttk.Label(row_p, text="(nessun file)")
-        self.pass_file_label.pack(side=tk.LEFT, padx=(0, 5))
-        ttk.Button(row_p, text="Seleziona wordlist", command=self._choose_pass_file).pack(side=tk.LEFT, padx=(5, 0))
-        ttk.Button(row_p, text="Wordlist comuni", command=self._show_common_wordlists).pack(side=tk.LEFT, padx=(10, 0))
+        self.pass_file_label.pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(row_p, text="Seleziona wordlist", command=self._choose_pass_file).pack(side=tk.LEFT, padx=(8, 0))
+        ttk.Button(row_p, text="Wordlist comuni", command=self._show_common_wordlists).pack(side=tk.LEFT, padx=(12, 0))
 
         # ---------- SEZIONE 4: OPZIONI AVANZATE ----------
-        f_adv = ttk.LabelFrame(main, text="  Opzioni avanzate  ", padding=10)
-        f_adv.pack(fill=tk.X, pady=(0, 8))
+        f_adv = ttk.LabelFrame(main, text="  Opzioni avanzate  ", padding=12)
+        f_adv.pack(fill=tk.X, pady=(0, 10))
         row_adv = ttk.Frame(f_adv)
-        row_adv.pack(fill=tk.X)
+        row_adv.pack(fill=tk.X, pady=(0, 4))
         ttk.Label(row_adv, text="Threads:").pack(side=tk.LEFT, padx=(0, 5))
         self.threads_var = tk.IntVar(value=16)
         self.threads_spin = ttk.Spinbox(row_adv, from_=1, to=64, textvariable=self.threads_var, width=5)
@@ -358,13 +379,13 @@ class HydraGUI:
         ttk.Checkbutton(row_adv, text="-f", variable=self.stop_first_var).pack(side=tk.LEFT, padx=(0, 5))
         ttk.Checkbutton(row_adv, text="-R", variable=self.ignore_restore_var).pack(side=tk.LEFT, padx=(0, 5))
         ttk.Checkbutton(row_adv, text="-F", variable=self.exit_found_var).pack(side=tk.LEFT, padx=(0, 10))
-        ttk.Label(row_adv, text="Opzioni extra:").pack(side=tk.LEFT, padx=(10, 5))
+        ttk.Label(row_adv, text="Opzioni extra:").pack(side=tk.LEFT, padx=(12, 8))
         self.extra_opts_var = tk.StringVar(value="")
         self.extra_opts_entry = _styled_entry(row_adv, textvariable=self.extra_opts_var, width=25)
-        self.extra_opts_entry.pack(side=tk.LEFT, padx=(0, 5), fill=tk.X, expand=True)
+        self.extra_opts_entry.pack(side=tk.LEFT, padx=(0, 8), fill=tk.X, expand=True)
         # Legenda opzioni
         row_legend = ttk.Frame(f_adv)
-        row_legend.pack(fill=tk.X, pady=(8, 0))
+        row_legend.pack(fill=tk.X, pady=(12, 0))
         legend_text = (
             "Legenda: -v = Verbose  |  -V = Verbose dettagliato  |  -d = Debug  |  "
             "-f = Stop al primo successo  |  -R = Ignora file di restore  |  -F = Esci quando login/password trovati"
@@ -374,33 +395,14 @@ class HydraGUI:
         leg.pack(anchor=tk.W)
 
         # ---------- SEZIONE 5: OUTPUT ----------
-        f_out = ttk.LabelFrame(main, text="  Output  ", padding=10)
-        f_out.pack(fill=tk.BOTH, expand=True, pady=(0, 8))
+        f_out = ttk.LabelFrame(main, text="  Output  ", padding=12)
+        f_out.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
         self.output_text = scrolledtext.ScrolledText(
             f_out, height=8, wrap=tk.WORD,
             bg=OUTPUT_BG, fg=FG_BRIGHT, insertbackground=FG_BRIGHT,
             font=(FONT_FAMILY + " Mono", FONT_SIZE), relief=tk.FLAT
         )
         self.output_text.pack(fill=tk.BOTH, expand=True)
-
-        # ---------- SEZIONE 6: CONTROLLI ----------
-        f_ctrl = tk.Frame(main, bg=BG_DARK)
-        f_ctrl.pack(fill=tk.X, pady=(0, 8))
-        self.btn_start = tk.Button(f_ctrl, text="  AVVIA ATTACCO  ", command=self._start_attack,
-                                   bg=GREEN_START, fg="white", activebackground="#238636", activeforeground="white",
-                                   font=(FONT_FAMILY, FONT_SIZE, "bold"), relief=tk.FLAT, cursor="hand2", padx=14, pady=6)
-        self.btn_start.pack(side=tk.LEFT, padx=(0, 8))
-        self.btn_stop = tk.Button(f_ctrl, text="  STOP  ", command=self._stop_attack, state=tk.DISABLED,
-                                  bg=RED_STOP, fg="white", activebackground="#b62324", activeforeground="white",
-                                  font=(FONT_FAMILY, FONT_SIZE, "bold"), relief=tk.FLAT, cursor="hand2", padx=14, pady=6)
-        self.btn_stop.pack(side=tk.LEFT, padx=(0, 8))
-        ttk.Button(f_ctrl, text="Salva log", command=self._save_log).pack(side=tk.LEFT, padx=(0, 5))
-        ttk.Button(f_ctrl, text="Pulisci output", command=self._clear_output).pack(side=tk.LEFT, padx=(0, 5))
-        ttk.Button(f_ctrl, text="Copia comando", command=self._copy_command).pack(side=tk.LEFT, padx=(0, 5))
-        self.progress = ttk.Progressbar(f_ctrl, mode="indeterminate", length=220)
-        self.progress.pack(side=tk.LEFT, padx=(18, 12))
-        self.status_var = tk.StringVar(value="Ready")
-        ttk.Label(f_ctrl, textvariable=self.status_var).pack(side=tk.LEFT)
 
         # ---------- MENU ----------
         menubar = tk.Menu(self.root)
@@ -431,9 +433,10 @@ class HydraGUI:
     def _bind_events(self):
         pass  # OptionMenu usa command= per cambio protocollo
 
-    def _on_protocol_change(self):
-        self._update_port_from_protocol()
-        proto = self.protocol_var.get().lower()
+    def _on_protocol_change(self, selected=None):
+        proto = (selected or self.protocol_var.get() or "ssh").strip().lower()
+        if proto in DEFAULT_PORTS:
+            self.port_var.set(str(DEFAULT_PORTS[proto]))
         if proto in HTTP_PROTOCOLS:
             self._http_params_label.pack(side=tk.LEFT, padx=(15, 5))
             self.http_params_entry.pack(side=tk.LEFT, padx=(0, 5), fill=tk.X, expand=True)
